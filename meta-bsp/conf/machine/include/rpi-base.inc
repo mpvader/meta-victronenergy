@@ -43,13 +43,19 @@ UBOOT_BINARY ?= "u-boot.${UBOOT_SUFFIX}"
 IMAGE_FSTYPES ?= "wic ext4.gz"
 ROOT_FSTYPE = "ext4.gz"
 
+BOOT_FSTYPE = "vfat.gz"
+BOOT_IMAGE = "venus-boot-image"
+BOOT_IMAGE_SIZE = "90000"
+# the firmware and config.txt in the boot image
+BOOT_FILES_DEPENDS = "bcm2835-bootfiles:do_deploy"
+
 MACHINE_FEATURES += "apm usbhost keyboard vfat ext2 screen touchscreen alsa bluetooth wifi sdio ${@bb.utils.contains('DISABLE_VC4GRAPHICS', '1', '', 'vc4graphics', d)}"
 MACHINE_FEATURES += "no-factory-password"
 
 # Raspberry Pi has no hardware clock
 MACHINE_FEATURES_BACKFILL_CONSIDERED = "rtc"
 
-SWU_VERSION ?= "3"
+SWU_VERSION ?= "4"
 
 IMAGE_BOOT_FILES ?= " \
     bcm2835-bootfiles/* \
@@ -61,6 +67,7 @@ IMAGE_BOOT_FILES ?= " \
 
 do_image_wic[depends] += " \
     bcm2835-bootfiles:do_deploy \
+    recover-partition:do_deploy \
     virtual/bootloader:do_deploy \
 "
 

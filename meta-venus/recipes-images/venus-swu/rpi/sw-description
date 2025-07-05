@@ -5,36 +5,48 @@ software =
 
 	version = "0.1.0";
 
-	stable: {
+	stable-ab: {
 		copy1: {
 			images: (
 				{
-					filename =~ "${VENUS_IMAGE_FILE}";
+					filename =~ "${BOOT_IMAGE_FILE}";
 					device = "/dev/mmcblk0p2";
+					compressed = true;
+					installed-directly = true;
+				},
+				{
+					filename =~ "${VENUS_IMAGE_FILE}";
+					device = "/dev/mmcblk0p5";
 					compressed = true;
 					installed-directly = true;
 				}
 			);
-			uboot: (
+			scripts: (
 				{
-					name = "version";
-					value = "1";
+					filename = "ab-switch.sh";
+					type = "postinstall";
 				}
 			);
 		};
 		copy2: {
 			images: (
 				{
-					filename =~ "${VENUS_IMAGE_FILE}";
+					filename =~ "${BOOT_IMAGE_FILE}";
 					device = "/dev/mmcblk0p3";
+					compressed = true;
+					installed-directly = true;
+				},
+				{
+					filename =~ "${VENUS_IMAGE_FILE}";
+					device = "/dev/mmcblk0p6";
 					compressed = true;
 					installed-directly = true;
 				}
 			);
-			uboot: (
+			scripts: (
 				{
-					name = "version";
-					value = "2";
+					filename = "ab-switch.sh";
+					type = "postinstall";
 				}
 			);
 		};

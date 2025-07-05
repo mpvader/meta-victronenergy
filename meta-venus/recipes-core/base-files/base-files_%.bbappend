@@ -12,8 +12,8 @@ SRC_URI += "\
 # Add the mount point for the data partition
 dirs755 += " ${permanentdir}"
 
-# mount point for u-boot FAT partition on raspberrypi2.
-dirs755:append:rpi = " /u-boot"
+# mount points for the FAT partitions on raspberrypis.
+dirs755:append:rpi = " /recover /bootfiles"
 
 do_compile:append() {
     for f in ${FSTAB}; do
@@ -38,4 +38,10 @@ do_install:append() {
     fi
 
     ln -sf ${permanentdir}/log ${D}${localstatedir}/log
+}
+
+# The boot partition used to be mounted on /u-boot, and scripts, such as those
+# of third-party packages, still use that path.
+do_install:append:rpi() {
+    ln -s bootfiles ${D}/u-boot
 }

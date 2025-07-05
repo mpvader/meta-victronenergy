@@ -3,13 +3,19 @@ LICENSE = "MIT"
 
 inherit deploy image-artifact-names nopackages
 
-BOOT_IMAGE_SIZE = "8192"
+PACKAGE_ARCH = "${MACHINE_ARCH}"
+
+BOOT_IMAGE_SIZE ?= "8192"
+
+# tasks that deploy more of the IMAGE_BOOT_FILES, set by the machine
+BOOT_FILES_DEPENDS ?= ""
 
 do_deploy[depends] += "\
     dosfstools-native:do_populate_sysroot \
     mtools-native:do_populate_sysroot \
     virtual/bootloader:do_deploy \
     virtual/kernel:do_deploy \
+    ${BOOT_FILES_DEPENDS} \
 "
 
 do_configure[noexec] = "1"

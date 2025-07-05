@@ -18,6 +18,12 @@ SRC_URI:append:ccgx = "\
     file://usbcheck.sh \
 "
 
+# only the Raspberry Pis get mount-boot-partition.sh
+PACKAGE_ARCH:rpi = "${MACHINE_ARCH}"
+SRC_URI:append:rpi = "\
+    file://mount-boot-partition.sh \
+"
+
 RDEPENDS:${PN} += "curl is-ro-partition"
 
 do_install:append() {
@@ -53,4 +59,9 @@ do_install:append() {
 do_install:append:ccgx() {
     install -m 0755 ${UNPACKDIR}/usbcheck.sh ${D}${sysconfdir}/init.d
     update-rc.d -r ${D} usbcheck.sh start 02 S .
+}
+
+do_install:append:rpi() {
+    install -m 0755 ${UNPACKDIR}/mount-boot-partition.sh ${D}${sysconfdir}/init.d
+    update-rc.d -r ${D} mount-boot-partition.sh start 04 S .
 }

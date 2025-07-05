@@ -24,7 +24,11 @@ lock || exit
 echo "switching to rootfs $version"
 sed '1s/^/current version: /;2s/^/new version: /' /var/run/versions
 
-unlock_env
-fw_setenv version $version
+if type set_rootfs >/dev/null 2>&1; then
+    set_rootfs $version
+else
+    unlock_env
+    fw_setenv version $version
+fi
 reboot
 unlock
