@@ -106,6 +106,7 @@ RDEPENDS:${PN}:append:rpi = "\
     resize-sdcard \
     swupdate \
     swupdate-scripts \
+    tryboot \
     wireless-regdb-static \
 "
 

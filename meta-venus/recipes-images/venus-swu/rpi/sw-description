@@ -21,19 +21,11 @@ software =
 					installed-directly = true;
 				}
 			);
-			uboot: (
+			scripts: (
 				{
-					name = "version";
-					value = "1";
-				}
-			);
-			files: (
-				{
-					filename = "boota";
-					path = "autoboot.txt";
-					device = "/dev/mmcblk0p1"
-					filesystem = "vfat";
-					properties = {create-destination = "true";}
+					filename = "switch_boot_partition.sh";
+					type = "postinstall";
+					data = "2 3";
 				}
 			);
 		};
@@ -52,19 +44,11 @@ software =
 					installed-directly = true;
 				}
 			);
-			uboot: (
+			scripts: (
 				{
-					name = "version";
-					value = "2";
-				}
-			);
-			files: (
-				{
-					filename = "bootb";
-					path = "autoboot.txt";
-					device = "/dev/mmcblk0p1"
-					filesystem = "vfat";
-					properties = {create-destination = "true";}
+					filename = "switch_boot_partition.sh";
+					type = "postinstall";
+					data = "2 3";
 				}
 			);
 		};
