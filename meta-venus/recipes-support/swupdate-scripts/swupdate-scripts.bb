@@ -20,6 +20,7 @@ SRC_URI = " \
     file://set-swu-feed.sh \
     file://set-version.sh \
     file://storage-size.sh \
+    file://update-note.sh \
 "
 S = "${S_UNUSED}"
 
@@ -39,6 +40,10 @@ do_install () {
     install -m 0755 ${UNPACKDIR}/set-swu-feed.sh  ${DEST}/set-swu-feed.sh
     install -m 0755 ${UNPACKDIR}/set-version.sh   ${DEST}/set-version.sh
     install -m 0755 ${UNPACKDIR}/storage-size.sh  ${DEST}/storage-size.sh
+
+    DEST=${D}${sysconfdir}/profile.d
+    install -d ${DEST}
+    install -m 0644 ${UNPACKDIR}/update-note.sh ${DEST}/update-note.sh
 
     DEST=${D}${sysconfdir}/init.d
     install -d ${DEST}
