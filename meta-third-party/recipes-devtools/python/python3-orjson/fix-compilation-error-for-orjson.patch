@@ -13,9 +13,9 @@ diff --git a/Cargo.toml b/Cargo.toml
 index 3108d4e..534d281 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -88,7 +88,7 @@ debug = false
+@@ -73,7 +73,7 @@ debug = false
  incremental = false
- lto = "thin"
+ lto = "fat"
  opt-level = 3
 -panic = "abort"
 +# panic = "abort"
