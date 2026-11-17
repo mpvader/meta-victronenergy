@@ -10,7 +10,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=dab31a1d28183826937f4b152143a33f"
 
 inherit pypi python_setuptools_build_meta ptest
 
-SRC_URI[sha256sum] = "024bd9a04d2bcfd13c444fe7b17798b532c8fbe1b8793b56395ecdb3fdf2890c"
+SRC_URI[sha256sum] = "4695b2cf1caf6735687f23861c90fcb7c71114f9ce1c261a327b8bd983c3ae4e"
 
 RDEPENDS:${PN} = " \
     python3-core \
