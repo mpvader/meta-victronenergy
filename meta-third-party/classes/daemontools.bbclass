@@ -41,6 +41,7 @@ python () {
 # a program... but that doesn't seem to be trivial.
 SOFTLIMIT_ALL_FACTOR = "1"
 SOFTLIMIT_ALL_FACTOR:aarch64 = "4"
+SOFTLIMIT_ALL_FACTOR:x86-64 = "4"
 
 # note: only numeric constants are supported.
 def softlimit(d, data=None, stack=None, all=None):
