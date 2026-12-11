@@ -13,13 +13,13 @@ PACKAGE_ARCH:container-gx = "${MACHINE_ARCH}"
 
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\S+)"
 SRC_URI = " \
-    gitsm://github.com/nmbath/venus-platform.git;branch=mbath/venus-app-manager;protocol=https \
+    gitsm://github.com/mpvader/venus-platform.git;branch=christmas-gx-apps-4;protocol=https \
     file://can.inc \
     file://venus_dbus_bridge_template.conf \
     file://venus_rpc_bridge_template.conf \
     file://0001-Revert-Disable-shelly-service-by-default.patch \
 "
-SRCREV = "ec81700b88e18323207785cf7a5752f879d7dc42"
+SRCREV = "c03cd85acb69a632202d728bb020a953bc3d225e"
 S = "${WORKDIR}/git"
 
 DAEMONTOOLS_RUN = "${@softlimit(d, data=100000000, stack=1000000, all=100000000)} ${bindir}/venus-platform"
