@@ -13,13 +13,13 @@ PACKAGE_ARCH:container-gx = "${MACHINE_ARCH}"
 
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\S+)"
 SRC_URI = " \
-    gitsm://github.com/victronenergy/venus-platform.git;branch=master;protocol=ssh;user=git \
+    gitsm://github.com/mpvader/venus-platform.git;branch=mva/container;protocol=https \
     file://can.inc \
     file://venus_dbus_bridge_template.conf \
     file://venus_rpc_bridge_template.conf \
     file://0001-Revert-Disable-shelly-service-by-default.patch \
 "
-SRCREV = "bc5f22a460253ca14dbc0f35bc7c5b674bada255"
+SRCREV = "b36e98ee09db6e71040499561a182f1153ee1cbe"
 S = "${WORKDIR}/git"
 
 DAEMONTOOLS_RUN = "${@softlimit(d, data=100000000, stack=1000000, all=100000000)} ${bindir}/venus-platform"
