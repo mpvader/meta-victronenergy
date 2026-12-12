@@ -13,14 +13,14 @@ PACKAGE_ARCH:container-gx = "${MACHINE_ARCH}"
 
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\S+)"
 SRC_URI = " \
-    gitsm://github.com/victronenergy/venus-platform.git;branch=master;protocol=ssh;user=git \
+    gitsm://github.com/mpvader/venus-platform.git;branch=mva/v3.86-container;protocol=https \
     file://can.inc \
     file://venus_dbus_bridge_template.conf \
     file://venus_rpc_bridge_template.conf \
     file://evcs-add-v2-alarms-and-prefix-all-alarms-with-their-.patch \
     file://update-the-translations.patch \
 "
-SRCREV = "658b79e84d61aaf7f082d649edc813c73fb4dbdb"
+SRCREV = "1cce91b5a4e3c73cf3bae39782a639aff5c263f0"
 S = "${WORKDIR}/git"
 PR = "2"
 
