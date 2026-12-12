@@ -1,0 +1,32 @@
+From 6e57a0949e84f719d06a312b8d8a0d895c90b6d1 Mon Sep 17 00:00:00 2001
+From: mpvader <mvader@victronenergy.com>
+Date: Sat, 12 Dec 2026 12:40:02 +0100
+Subject: [PATCH] add Container GX to list of devices with no onboard MKx
+
+Container GX (product id C018) connects a Multi through an MK3-USB. It
+never became the main VE.Bus device, so the overview, ESS and DVCC
+ignored it.
+
+https://github.com/victronenergy/venus-private/issues/705
+---
+ delegates/multi.py | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/delegates/multi.py b/delegates/multi.py
+index e0e647d..807f903 100644
+--- a/delegates/multi.py
++++ b/delegates/multi.py
+@@ -116,10 +116,10 @@ class Multi(SystemCalcDelegate):
+ 	def set_sources(self, dbusmonitor, settings, dbusservice):
+ 		SystemCalcDelegate.set_sources(self, dbusmonitor, settings, dbusservice)
+ 
+-		# Determine if this platform has a built-in MK2/3. Maxi-GX
+-		# and generic (Raspberry Pi) does not.
++		# Determine if this platform has a built-in MK2/3. Maxi-GX,
++		# generic (Raspberry Pi) and Container GX do not.
+ 		self.has_onboard_mkx = get_product_id() not in (
+-			'C009', 'C00D', 'C010', 'C003', 'C015')
++			'C009', 'C00D', 'C010', 'C003', 'C015', 'C018')
+ 
+ 	def get_input(self):
+ 		return [('com.victronenergy.vebus', [
