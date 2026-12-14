@@ -1,0 +1,33 @@
+From b497c2536f71ec79b10683b0109760d11bd9ba6d Mon Sep 17 00:00:00 2001
+From: Matthijs Vader <mvader@victronenergy.com>
+Date: Mon, 14 Dec 2026 08:24:50 +0100
+Subject: [PATCH] tests: scale DEVICE_IO_TIMEOUT too
+
+With aioshelly 12, which Venus OS ships, the websocket connect is
+limited by DEVICE_IO_TIMEOUT instead of DEVICE_INIT_TIMEOUT. Without
+scaling it, test_freeze_longer_than_reconnect_loop runs out of time.
+
+Upstream-Status: Pending
+
+Assisted-by: Claude:claude-opus-5-5
+---
+ tests/run_driver.py | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/tests/run_driver.py b/tests/run_driver.py
+index e789ec8..3dd3156 100644
+--- a/tests/run_driver.py
++++ b/tests/run_driver.py
+@@ -89,6 +89,9 @@ if SCALE != 1:
+ 		return await _call_rpc_multiple(self, calls, timeout * SCALE)
+ 
+ 	rpc_device_module.RpcDevice.call_rpc_multiple = call_rpc_multiple
++	# aioshelly 12 limits the websocket connect by DEVICE_IO_TIMEOUT,
++	# newer versions by DEVICE_INIT_TIMEOUT
++	rpc_device_module.DEVICE_IO_TIMEOUT *= SCALE
+ 
+ 	discovery.BACKOFF_INITIAL_SECONDS *= SCALE
+ 	discovery.RECONNECT_LOOP_HEARTBEAT_SECONDS *= SCALE
+-- 
+2.43.0
+

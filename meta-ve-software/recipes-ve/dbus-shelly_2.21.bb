@@ -3,6 +3,7 @@ LIC_FILES_CHKSUM = "file://${S}/LICENSE;md5=824610c0b9d5c83da2edb0fab490487f"
 
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\S+)"
 SRC_URI = "gitsm://github.com/victronenergy/dbus-shelly;branch=master;protocol=https"
+SRC_URI += "file://0001-tests-scale-DEVICE_IO_TIMEOUT-too.patch"
 SRCREV = "d8cb65d8f5718f09e1e11713f7d938e71e100e31"
 S = "${WORKDIR}/git"
 
