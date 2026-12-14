@@ -5,14 +5,20 @@ LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda
 DEPENDS = "dbus libevdev iptables qtbase udev"
 RDEPENDS:${PN} += "can-utils connman flashmq mk2vsc qtbase-plugin-qopensslbackend socketcand"
 
+# a container's network is managed by its runtime, not by connman
+RDEPENDS:${PN}:remove:container-gx = "connman"
+
+# without connman the package differs from the GX one with the same tune
+PACKAGE_ARCH:container-gx = "${MACHINE_ARCH}"
+
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\S+)"
 SRC_URI = " \
-    gitsm://github.com/victronenergy/venus-platform.git;branch=master;protocol=ssh;user=git \
+    gitsm://github.com/mpvader/venus-platform.git;branch=mva/container;protocol=https \
     file://can.inc \
     file://venus_dbus_bridge_template.conf \
     file://venus_rpc_bridge_template.conf \
 "
-SRCREV = "82ffcea84e992e26cacefc418296c8c880e1e974"
+SRCREV = "661aff6d070ee3eeee18664d2440375e920df580"
 S = "${WORKDIR}/git"
 
 DAEMONTOOLS_RUN = "${@softlimit(d, data=100000000, stack=1000000, all=100000000)} ${bindir}/venus-platform"
