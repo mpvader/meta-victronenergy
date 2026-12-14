@@ -2,9 +2,9 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${S}/LICENSE;md5=824610c0b9d5c83da2edb0fab490487f"
 
 UPSTREAM_CHECK_GITTAGREGEX = "v(?P<pver>\S+)"
-SRC_URI = "gitsm://github.com/victronenergy/dbus-shelly;branch=master;protocol=https"
+SRC_URI = "gitsm://github.com/victronenergy/dbus-shelly;branch=rein/s2python-update;protocol=https"
 SRC_URI += "file://0001-tests-scale-DEVICE_IO_TIMEOUT-too.patch"
-SRCREV = "d8cb65d8f5718f09e1e11713f7d938e71e100e31"
+SRCREV = "02691e8324de0e30b59fba3e2a5ce1b984cded18"
 S = "${WORKDIR}/git"
 
 inherit daemontools-template gmakevelib python-compile useradd ve_package
@@ -25,3 +25,13 @@ RDEPENDS:${PN} = " \
 "
 
 DAEMONTOOLS_RUN = "setuidgid shelly ${@softlimit(d, data=100000000, stack=1000000, all=100000000)} ${bindir}/dbus_shelly.py"
+
+# TEST ONLY: with aiovelib s2-upgrade
+SRC_URI += "git://github.com/victronenergy/aiovelib.git;protocol=https;branch=s2-upgrade;name=aiovelib;destsuffix=aiovelib-s2"
+SRCREV_aiovelib = "fbcd55772405f042198286a7df801ab33e73622f"
+SRCREV_FORMAT = "default_aiovelib"
+do_unpack[postfuncs] += "use_aiovelib_s2"
+use_aiovelib_s2() {
+	rm -rf ${S}/ext/aiovelib
+	cp -r ${WORKDIR}/aiovelib-s2 ${S}/ext/aiovelib
+}

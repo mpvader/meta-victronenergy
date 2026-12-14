@@ -1,0 +1,324 @@
+diff --git a/.github/workflows/makefile.yml b/.github/workflows/makefile.yml
+index 47b7628..e135ff3 100644
+--- a/.github/workflows/makefile.yml
++++ b/.github/workflows/makefile.yml
+@@ -30,7 +30,7 @@ jobs:
+         sudo apt-get update
+         sudo apt-get install -y libdbus-1-dev libglib2.0-dev dbus dbus-x11
+         python -m pip install --upgrade pip
+-        pip install dbus-python dbus_fast aiomqtt cbor2 s2_python==0.8.1
++        pip install dbus-python dbus_fast aiomqtt cbor2 s2_python==0.12.0
+ 
+     - name: Run install test
+       run: make testinstall
+diff --git a/.gitignore b/.gitignore
+index 7dbdfee..86ee9a0 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -168,4 +168,8 @@ cython_debug/
+ #.idea/
+ 
+ # PyPI configuration file
+-.pypirc
+\ No newline at end of file
++.pypirc
++
++# Local Python 3.12.15 venv (Venus OS target version)
++venv312/
++
+diff --git a/evcs_s2.py b/evcs_s2.py
+index a38a128..7e235e3 100644
+--- a/evcs_s2.py
++++ b/evcs_s2.py
+@@ -6,7 +6,7 @@ import time
+ from enum import IntEnum
+ 
+ from datetime import datetime, timezone
+-from typing import Union, Awaitable, TYPE_CHECKING
++from typing import Union, Awaitable, Callable, TYPE_CHECKING
+ 
+ from aiovelib.service import IntegerItem
+ from aiovelib.s2 import S2ResourceManagerItem, S2ConnEventType
+@@ -29,9 +29,9 @@ from s2python.ombc import (
+     OMBCInstruction,
+     OMBCSystemDescription
+ )
+-from s2python.s2_asset_details import AssetDetails
++from aiovelib.s2 import AssetDetails
+ if TYPE_CHECKING:
+-    from s2python.s2_connection import S2Connection
++    from aiovelib.s2 import S2AsyncConnection
+ 
+ from utils import AsyncScheduler, format_bool, format_w
+ from evcs import EVCS_GX_AUTO_MODE_CONTROL_SOURCE, EVCS_STATUS, \
+@@ -858,7 +858,7 @@ class S2EvcsService(EvcsService):
+         # No mode has the reported current, such as after a rebuild dropped it: the charger follows the request
+         return self._get_ombc_operation_mode_by_current(current, phases_om.nr_of_phases) or charging_oms[0]
+ 
+-    async def on_s2_activate(self, conn: 'S2Connection', type: ControlType) -> None:
++    async def on_s2_activate(self, conn: 'S2AsyncConnection', type: ControlType) -> None:
+         self.active_control_type = type
+         # Also for another control type: an OMBC session can be left without a deactivation, if
+         # the CEM disconnects while it selects OMBC again
+@@ -883,7 +883,7 @@ class S2EvcsService(EvcsService):
+         else:
+             self.logger.debug(log_str)
+ 
+-    async def on_s2_deactivate(self, conn: 'S2Connection', type: ControlType) -> None:
++    async def on_s2_deactivate(self, conn: 'S2AsyncConnection', type: ControlType) -> None:
+         self.active_control_type = ControlType.NONE
+         if type == ControlType.OMBC:
+             # Before the awaits, so that no rebuild sends a system description or a status meanwhile
+@@ -905,9 +905,9 @@ class S2EvcsService(EvcsService):
+         self._session = session
+ 
+     async def on_s2_instruction(
+-        self, conn: 'S2Connection', msg: OMBCInstruction, send_okay: Awaitable[None]
++        self, conn: 'S2AsyncConnection', msg: OMBCInstruction, send_okay: Callable[[], Awaitable[None]]
+     ) -> None:
+-        await send_okay
++        await send_okay()
+         session = self._session
+         om = session and self._get_ombc_operation_mode(session.operation_mode_id(msg))
+         if om is None:
+@@ -940,9 +940,9 @@ class S2EvcsService(EvcsService):
+             self.logger.exception(f"S2: Failed to execute scheduled instruction {msg.id}, ignoring")
+ 
+     async def on_s2_revoke(
+-        self, conn: 'S2Connection', msg: RevokeObject, send_okay: Awaitable[None]
++        self, conn: 'S2AsyncConnection', msg: RevokeObject, send_okay: Callable[[], Awaitable[None]]
+     ) -> None:
+-        await send_okay
++        await send_okay()
+         task = self._session.scheduled.pop(msg.object_id, None) if self._session else None
+         if task is None:
+             return  # No instruction that waits: it is executed, was rejected, or is of an earlier session
+diff --git a/evcs_s2_utils.py b/evcs_s2_utils.py
+index fd14225..77f7440 100644
+--- a/evcs_s2_utils.py
++++ b/evcs_s2_utils.py
+@@ -19,10 +19,10 @@ from s2python.ombc import (
+     OMBCSystemDescription,
+     OMBCOperationMode as _OMBCOperationMode,
+ )
+-from s2python.s2_control_type import OMBCControlType, NoControlControlType
++from aiovelib.s2 import OMBCControlType, NoControlControlType
+ from s2python.message import S2Message
+ if TYPE_CHECKING:
+-    from s2python.s2_connection import S2Connection
++    from aiovelib.s2 import S2AsyncConnection
+ 
+ from evcs import EVCS_AUTO_MODE_SUPPORTED_PHASES as BuildPolicy
+ 
+@@ -87,30 +87,30 @@ class InstructedControlType:
+ 
+     def __init__(
+             self,
+-            on_activate: Callable[['S2Connection', 'ControlType'], Awaitable[None]],
+-            on_deactivate: Callable[['S2Connection', 'ControlType'], Awaitable[None]],
+-            on_instruction: Callable[['S2Connection', S2Message, Callable[[], None]], Awaitable[None]],
+-            on_revoke: Callable[['S2Connection', S2Message, Callable[[], None]], Awaitable[None]]
++            on_activate: Callable[['S2AsyncConnection', 'ControlType'], Awaitable[None]],
++            on_deactivate: Callable[['S2AsyncConnection', 'ControlType'], Awaitable[None]],
++            on_instruction: Callable[['S2AsyncConnection', S2Message, Callable[[], Awaitable[None]]], Awaitable[None]],
++            on_revoke: Callable[['S2AsyncConnection', S2Message, Callable[[], Awaitable[None]]], Awaitable[None]]
+         ):
+         self._on_activate = on_activate
+         self._on_deactivate = on_deactivate
+         self._on_instruction = on_instruction
+         self._on_revoke = on_revoke
+ 
+-    def register_handlers(self, handlers) -> None:
+-        super().register_handlers(handlers)
++    def register_handlers(self, connection: 'S2AsyncConnection') -> None:
++        super().register_handlers(connection)
+         # The CEM revokes the instructions of a plan when it makes a new one
+-        handlers.register_handler(RevokeObject, self._on_revoke)
++        connection.register_handler(RevokeObject, self._on_revoke)
+ 
+     async def handle_instruction(
+-        self, conn: 'S2Connection', msg: S2Message, send_okay: Awaitable[None]
++        self, conn: 'S2AsyncConnection', msg: S2Message, send_okay: Callable[[], Awaitable[None]]
+     ) -> None:
+         await self._on_instruction(conn, msg, send_okay)
+ 
+-    async def activate(self, conn: 'S2Connection') -> None:
++    async def activate(self, conn: 'S2AsyncConnection') -> None:
+         await self._on_activate(conn, self.control_type)
+ 
+-    async def deactivate(self, conn: 'S2Connection') -> None:
++    async def deactivate(self, conn: 'S2AsyncConnection') -> None:
+         await self._on_deactivate(conn, self.control_type)
+ 
+ 
+@@ -120,15 +120,15 @@ class EvcsOmbcControlType(InstructedControlType, OMBCControlType):
+ 
+ class EvcsNoControlControlType(NoControlControlType):
+     def __init__(self,
+-                 on_activate: Callable[['S2Connection', 'ControlType'], Awaitable[None]],
+-                 on_deactivate: Callable[['S2Connection', 'ControlType'], Awaitable[None]]):
++                 on_activate: Callable[['S2AsyncConnection', 'ControlType'], Awaitable[None]],
++                 on_deactivate: Callable[['S2AsyncConnection', 'ControlType'], Awaitable[None]]):
+         self._on_activate = on_activate
+         self._on_deactivate = on_deactivate
+ 
+-    async def activate(self, conn: 'S2Connection') -> None:
++    async def activate(self, conn: 'S2AsyncConnection') -> None:
+         await self._on_activate(conn, ControlType.NO_CONTROL)
+ 
+-    async def deactivate(self, conn: 'S2Connection') -> None:
++    async def deactivate(self, conn: 'S2AsyncConnection') -> None:
+         await self._on_deactivate(conn, ControlType.NO_CONTROL)
+ 
+ 
+diff --git a/test/test_evcs_s2_message_processing.py b/test/test_evcs_s2_message_processing.py
+index ac8ded4..655ae07 100644
+--- a/test/test_evcs_s2_message_processing.py
++++ b/test/test_evcs_s2_message_processing.py
+@@ -20,7 +20,7 @@ from evcs_s2_utils import OMBCSystemDescriptionBuilder, SystemDescriptionTiming,
+     PhaseVoltageTracker, EvcsOmbcControlType
+ from s2python.common import InstructionStatus, InstructionStatusUpdate, PowerMeasurement, RevokeObject
+ from s2python.ombc import OMBCInstruction, OMBCStatus, OMBCSystemDescription
+-from s2python.s2_message_handlers import MessageHandlers
++from s2python.connection.async_.message_handlers import MessageHandlers
+ 
+ # Read from environment variable: ENABLE_TRANSITION_LOGGING=1 python3 -m unittest ...
+ ENABLE_TRANSITION_LOGGING = os.getenv('ENABLE_TRANSITION_LOGGING', 'false').lower() in ('true', '1', 'yes')
+@@ -419,7 +419,7 @@ class TestS2MessageProcessing(unittest.IsolatedAsyncioTestCase):
+                                               operation_mode_id=to_id, operation_mode_factor=1.0, abnormal_condition=abnormal)
+ 
+                 with patch.object(S2EvcsService, 'is_connected', new_callable=PropertyMock, return_value=connected):
+-                    await svc.on_s2_instruction(None, instruction, send_okay())
++                    await svc.on_s2_instruction(None, instruction, send_okay)
+ 
+                 send_okay.assert_awaited_once()
+                 sent = [c.args[0] for c in svc.s2_rm_item.send_msg_and_await_reception_status.await_args_list]
+@@ -460,12 +460,12 @@ class TestS2MessageProcessing(unittest.IsolatedAsyncioTestCase):
+                 revoke = RevokeObject(message_id=uuid.uuid4(), object_type='OMBC.Instruction', object_id=instruction.id)
+ 
+                 with patch.object(S2EvcsService, 'is_connected', new_callable=PropertyMock, return_value=True):
+-                    await svc.on_s2_instruction(None, instruction, AsyncMock()())
++                    await svc.on_s2_instruction(None, instruction, AsyncMock())
+                     self.assertEqual(ombc.requested_operation_mode.current_step, 6)
+                     if meanwhile == 'revoke':
+-                        await svc.on_s2_revoke(None, revoke, AsyncMock()())
++                        await svc.on_s2_revoke(None, revoke, AsyncMock())
+                     elif meanwhile == 'repeat':
+-                        await svc.on_s2_instruction(None, instruction, AsyncMock()())
++                        await svc.on_s2_instruction(None, instruction, AsyncMock())
+                     elif meanwhile == 'deactivate':
+                         await svc.on_s2_deactivate(None, ControlType.OMBC)
+                     elif meanwhile == 'activate':
+@@ -480,7 +480,7 @@ class TestS2MessageProcessing(unittest.IsolatedAsyncioTestCase):
+                         send.side_effect = asyncio.TimeoutError
+                     await asyncio.wait(tasks)
+                     if meanwhile == 'revoke late':
+-                        await svc.on_s2_revoke(None, revoke, AsyncMock()())
++                        await svc.on_s2_revoke(None, revoke, AsyncMock())
+ 
+                 sent = [c.args[0] for c in send.await_args_list if isinstance(c.args[0], InstructionStatusUpdate)]
+                 self.assertEqual([(m.instruction_id, m.status_type) for m in sent],
+diff --git a/test/test_evcs_s2_ombc_session.py b/test/test_evcs_s2_ombc_session.py
+index b70e7c1..bcbe2b5 100644
+--- a/test/test_evcs_s2_ombc_session.py
++++ b/test/test_evcs_s2_ombc_session.py
+@@ -64,7 +64,7 @@ class TestOmbcSession(unittest.IsolatedAsyncioTestCase):
+         send_okay = AsyncMock()
+         await svc.on_s2_instruction(None, OMBCInstruction(
+             message_id=uuid.uuid4(), id=uuid.uuid4(), execution_time=datetime.now(timezone.utc),
+-            operation_mode_id=om.id, operation_mode_factor=1.0, abnormal_condition=False), send_okay())
++            operation_mode_id=om.id, operation_mode_factor=1.0, abnormal_condition=False), send_okay)
+ 
+     async def test_a_new_session_keeps_nothing_of_the_last_one(self):
+         svc = self._new_service(current=16, phases=1)
+diff --git a/test/test_s2_reception_status_awaiter.py b/test/test_s2_reception_status_awaiter.py
+deleted file mode 100644
+index 71fb374..0000000
+--- a/test/test_s2_reception_status_awaiter.py
++++ /dev/null
+@@ -1,85 +0,0 @@
+-#!/usr/bin/python3
+-
+-from __future__ import annotations
+-
+-import os
+-import sys
+-import uuid
+-import asyncio
+-import unittest
+-
+-
+-sys.path.insert(1, os.path.join(os.path.dirname(__file__), os.pardir, 'ext', 'aiovelib'))
+-
+-from aiovelib.s2 import ReceptionStatusAwaiter
+-from s2python.common import ReceptionStatus, ReceptionStatusValues
+-
+-
+-class TestReceptionStatusAwaiter(unittest.IsolatedAsyncioTestCase):
+-
+-    async def test_duplicate_reception_status_raises_while_fresh(self):
+-        awaiter = ReceptionStatusAwaiter(received_status_ttl_s=60.0)
+-        mid = uuid.uuid4()
+-
+-        await awaiter.receive_reception_status(
+-            ReceptionStatus(
+-                subject_message_id=mid,
+-                status=ReceptionStatusValues.OK,
+-                diagnostic_label="first",
+-            )
+-        )
+-
+-        with self.assertRaises(RuntimeError):
+-            await awaiter.receive_reception_status(
+-                ReceptionStatus(
+-                    subject_message_id=mid,
+-                    status=ReceptionStatusValues.OK,
+-                    diagnostic_label="second",
+-                )
+-            )
+-
+-    async def test_expired_orphaned_status_is_pruned(self):
+-        awaiter = ReceptionStatusAwaiter(received_status_ttl_s=0.01)
+-        mid = uuid.uuid4()
+-
+-        await awaiter.receive_reception_status(
+-            ReceptionStatus(
+-                subject_message_id=mid,
+-                status=ReceptionStatusValues.OK,
+-                diagnostic_label="stale",
+-            )
+-        )
+-
+-        await asyncio.sleep(0.02)
+-
+-        await awaiter.receive_reception_status(
+-            ReceptionStatus(
+-                subject_message_id=mid,
+-                status=ReceptionStatusValues.OK,
+-                diagnostic_label="fresh",
+-            )
+-        )
+-
+-        cached = await awaiter.wait_for_reception_status(mid, timeout_reception_status=0.1)
+-        self.assertEqual(cached.diagnostic_label, "fresh")
+-
+-    async def test_reset_clears_cached_statuses(self):
+-        awaiter = ReceptionStatusAwaiter(received_status_ttl_s=60.0)
+-        mid = uuid.uuid4()
+-
+-        await awaiter.receive_reception_status(
+-            ReceptionStatus(
+-                subject_message_id=mid,
+-                status=ReceptionStatusValues.OK,
+-                diagnostic_label="cached",
+-            )
+-        )
+-
+-        awaiter.reset()
+-
+-        with self.assertRaises(asyncio.TimeoutError):
+-            await awaiter.wait_for_reception_status(mid, timeout_reception_status=0.01)
+-
+-
+-if __name__ == '__main__':
+-    unittest.main()
