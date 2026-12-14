@@ -9,7 +9,7 @@ Upstream-Status: Inappropriate [older setuptools]
  1 file changed, 1 insertion(+), 2 deletions(-)
 
 diff --git a/pyproject.toml b/pyproject.toml
-index e546a09..1768911 100644
+index 50468a0..7e7378c 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -10,8 +10,7 @@ authors = [
@@ -19,7 +19,7 @@ index e546a09..1768911 100644
 -license = "Apache-2.0"
 -license-files = ["LICENSE"]
 +license = {text = "Apache-2.0"}
- requires-python = ">=3.9, < 3.14"
+ requires-python = ">=3.11, < 3.16"
  dependencies = [
      "pydantic>=2.8.2",
 -- 
