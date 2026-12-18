@@ -35,13 +35,20 @@
 
 . $(dirname $0)/functions.sh
 
-# The value is the last word: a string prints without a type, an int as "int32 1".
 get_setting() {
     dbus-send --print-reply=literal --system --type=method_call \
               --dest=com.victronenergy.settings \
               "/Settings/System/$1" \
               com.victronenergy.BusItem.GetValue |
-        sed 's/.* //'
+        awk '{ print $3 }'
+}
+
+get_string_setting() {
+    dbus-send --print-reply --system --type=method_call \
+              --dest=com.victronenergy.settings \
+              "/Settings/System/$1" \
+              com.victronenergy.BusItem.GetValue |
+        sed -n 's/^ *variant *string "\(.*\)"$/\1/p'
 }
 
 get_machine_compat() {
@@ -338,7 +345,7 @@ else
         # the script's output (fd 3: see start_log), so that the caller doesn't wait.
         fetch_beta_feeds && beta_feeds_read=y
         write_beta_feeds >/dev/null 2>&1 3>&- &
-        beta_feed=$(get_setting BetaFeed)
+        beta_feed=$(get_string_setting BetaFeed)
         # A beta-feeds.json that can't be read changes nothing.
         if [ -n "$beta_feed" ] && [ "$beta_feeds_read" = y ] &&
                 reason=$(beta_feed_closed "$beta_feed"); then
