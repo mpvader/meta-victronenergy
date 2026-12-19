@@ -36,9 +36,49 @@ set_rootfs() {
     return $ret
 }
 
+# print the sysfs directory of the first LED named that exists: the green
+# activity LED is ACT, the red power LED PWR; older kernels name them led0
+# and led1
+led_dir() {
+    for led in "$@"; do
+        if [ -d /sys/class/leds/$led ]; then
+            echo /sys/class/leds/$led
+            return
+        fi
+    done
+}
+
 do_swupdate() {
     unlock_env
-    nice -n5 swupdate "$@"
+
+    green=$(led_dir ACT led0)
+    red=$(led_dir PWR led1)
+
+    # while it updates, the red LED is off and the green one blinks fast
+    if [ -n "$red" ]; then
+        echo none >$red/trigger
+        echo 0 >$red/brightness
+    fi
+    if [ -n "$green" ]; then
+        echo timer >$green/trigger
+        echo 100 >$green/delay_on
+        echo 100 >$green/delay_off
+    fi
+
+    nice -n5 swupdate "$@" && return
+    ret=$?
+
+    # when it failed, also in the postinstall script, the red LED is on and
+    # the green one off
+    if [ -n "$green" ]; then
+        echo none >$green/trigger
+        echo 0 >$green/brightness
+    fi
+    if [ -n "$red" ]; then
+        cat $red/max_brightness >$red/brightness
+    fi
+
+    return $ret
 }
 
 unlock_env() {
