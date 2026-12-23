@@ -120,11 +120,12 @@ fetch_beta_feeds() {
 
 write_beta_feeds() {
     # Fields separated by \x1f, as read joins tabs, so drops an empty field.
-    lines=$(printf '%s' "$beta_feeds_json" | jq -r '
+    lines=$(printf '%s' "$beta_feeds_json" | jq -r --arg chosen "$beta_feed" '
             def text: . // "" | tostring | gsub("[\t\r\n]"; " ");
             {candidate: {}} + . | to_entries[] |
             select(.key == "candidate" or
-                   (.key | test("^beta-[a-z0-9-]+$")) and .value.closed == null) |
+                   (.key | test("^beta-[a-z0-9-]+$")) and .value.closed == null and
+                   ((.value.hidden | not) or .key == $chosen)) |
             [.key, (.value | .name, .description, .link | text)] | join("\u001f")' |
         while IFS=$'\x1f' read -r id name description link; do
             version=$(get_swu_version "$feeds_url$id/images/$machine/$swu_base.swu")
@@ -141,7 +142,9 @@ write_beta_feeds() {
 # Open: exit non-zero.
 beta_feed_closed() {
     printf '%s' "$beta_feeds_json" |
-        jq -e -r --arg id "$1" '(.[$id] // {closed: ""}).closed // empty | tostring'
+        jq -e -r --arg id "$1" '
+            (.[$id] // {closed: "There is no beta feed \"\($id)\". This GX is now on the regular beta."}) |
+            .closed // empty | tostring'
 }
 
 status_file=/var/run/swupdate-status
@@ -344,8 +347,8 @@ else
         # In the background, so that it doesn't delay the update check, and without
         # the script's output (fd 3: see start_log), so that the caller doesn't wait.
         fetch_beta_feeds && beta_feeds_read=y
-        write_beta_feeds >/dev/null 2>&1 3>&- &
         beta_feed=$(get_string_setting BetaFeed)
+        write_beta_feeds >/dev/null 2>&1 3>&- &
         # The setting is part of the URL, so take no other feed than a beta feed.
         if [ -n "$beta_feed" ] && ! valid_beta_feed "$beta_feed"; then
             echo "Invalid beta feed $beta_feed, using candidate"
@@ -354,7 +357,7 @@ else
         # A feeds.json that can't be read changes nothing.
         if [ -n "$beta_feed" ] && [ "$beta_feeds_read" = y ] &&
                 reason=$(beta_feed_closed "$beta_feed"); then
-            echo "Beta feed $beta_feed is closed, switching to candidate"
+            echo "Beta feed $beta_feed is closed or doesn't exist, switching to candidate"
             $(dirname $0)/set-swu-feed.sh candidate
             name=$(printf '%s' "$beta_feeds_json" | jq -r --arg id "$beta_feed" '.[$id].name? // empty')
             notification=$(printf '2\tFirmware\t%s' \
