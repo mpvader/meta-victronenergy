@@ -6,10 +6,10 @@ LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://LICENSE;md5=876b44dded698736d08769eeb7c62258"
 
 SRC_URI = " \
-    gitsm://github.com/mpvader/venus-extension-manager.git;branch=claim-name-after-paths;protocol=ssh;user=git \
+    gitsm://github.com/mpvader/venus-extension-manager.git;branch=upload-put-headers;protocol=ssh;user=git \
     file://start-venus-extension-manager.sh \
 "
-SRCREV = "c9518265ff14d9a22805fb275c92e678e337849f"
+SRCREV = "960024a74793e1934f324bbf3324ff0b53c178b6"
 S = "${WORKDIR}/git"
 
 # A service template: venus-platform installs the service and restarts it
